@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="610" viewBox="0 0 1240 610">
+<title>Chaîne DevSecOps du commit à l'exploitation</title>
+<defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+<rect width="1240" height="610" fill="#ffffff"/>
+<text x="620" y="34" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="bold" fill="#222">La chaîne, du commit à l'exploitation</text>
+<rect x="20" y="55" width="1200" height="235" rx="12" fill="#f6f8fa" stroke="#bbb" stroke-dasharray="6 4"/><text x="34" y="79" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="bold" fill="#333">Livrer (à chaque modification)</text>
+<rect x="35" y="95" width="180" height="175" rx="8" fill="#fff" stroke="#777" stroke-width="2"/>
+<text x="125.0" y="119" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="bold" fill="#222">1. Pull request</text>
+<text x="47" y="145" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• branche + PR vers main</text>
+<text x="47" y="164" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• push direct interdit</text>
+<polyline points="215,182.5 231,182.5" fill="none" stroke="#333" stroke-width="2" marker-end="url(#fl)"/>
+<rect x="233" y="95" width="180" height="175" rx="8" fill="#fff" stroke="#c0392b" stroke-width="2"/>
+<text x="323.0" y="119" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="bold" fill="#222">2. Contrôles de la PR</text>
+<text x="245" y="145" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• secrets (Gitleaks)</text>
+<text x="245" y="164" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• tests de l'API</text>
+<text x="245" y="183" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• image : Trivy + SBOM</text>
+<text x="245" y="202" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• plan Terraform + Rego</text>
+<rect x="284.6" y="240" width="76.8" height="20" rx="10" fill="#c0392b"/>
+<text x="323.0" y="254" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#fff">BLOQUANT</text>
+<polyline points="413,182.5 429,182.5" fill="none" stroke="#333" stroke-width="2" marker-end="url(#fl)"/>
+<rect x="431" y="95" width="180" height="175" rx="8" fill="#fff" stroke="#c0392b" stroke-width="2"/>
+<text x="521.0" y="119" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="bold" fill="#222">3. Relecture</text>
+<text x="443" y="145" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• un autre membre</text>
+<text x="443" y="164" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• approuve la PR</text>
+<text x="443" y="183" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• pas d'auto-approbation</text>
+<rect x="482.6" y="240" width="76.8" height="20" rx="10" fill="#c0392b"/>
+<text x="521.0" y="254" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#fff">BLOQUANT</text>
+<polyline points="611,182.5 627,182.5" fill="none" stroke="#333" stroke-width="2" marker-end="url(#fl)"/>
+<rect x="629" y="95" width="180" height="175" rx="8" fill="#fff" stroke="#777" stroke-width="2"/>
+<text x="719.0" y="119" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="bold" fill="#222">4. Publier (main)</text>
+<text x="641" y="145" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• image par digest</text>
+<text x="641" y="164" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• signée (Cosign)</text>
+<text x="641" y="183" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• SBOM attaché</text>
+<polyline points="809,182.5 825,182.5" fill="none" stroke="#333" stroke-width="2" marker-end="url(#fl)"/>
+<rect x="827" y="95" width="180" height="175" rx="8" fill="#fff" stroke="#c0392b" stroke-width="2"/>
+<text x="917.0" y="119" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="bold" fill="#222">5. Approbation prod</text>
+<text x="839" y="145" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• une autre personne</text>
+<text x="839" y="164" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• que celle qui a lancé</text>
+<text x="839" y="183" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• (env. « production »)</text>
+<rect x="878.6" y="240" width="76.8" height="20" rx="10" fill="#c0392b"/>
+<text x="917.0" y="254" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#fff">BLOQUANT</text>
+<polyline points="1007,182.5 1023,182.5" fill="none" stroke="#333" stroke-width="2" marker-end="url(#fl)"/>
+<rect x="1025" y="95" width="180" height="175" rx="8" fill="#fff" stroke="#c0392b" stroke-width="2"/>
+<text x="1115.0" y="119" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="bold" fill="#222">6. Déployer</text>
+<text x="1037" y="145" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• vérifie la signature</text>
+<text x="1037" y="164" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• règles Rego</text>
+<text x="1037" y="183" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• Terraform apply</text>
+<text x="1037" y="202" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• test /health</text>
+<rect x="1076.6" y="240" width="76.8" height="20" rx="10" fill="#c0392b"/>
+<text x="1115.0" y="254" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#fff">BLOQUANT</text>
+<rect x="20" y="335" width="1200" height="215" rx="12" fill="#eef5fc" stroke="#bbb" stroke-dasharray="6 4"/><text x="34" y="359" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="bold" fill="#333">Exploiter (en production)</text>
+<rect x="35" y="375" width="360" height="160" rx="8" fill="#fff" stroke="#2471a3" stroke-width="2"/>
+<text x="215.0" y="399" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="bold" fill="#222">7a. Chaque jour</text>
+<text x="47" y="425" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• faille dans l'image en prod (E4)</text>
+<text x="47" y="444" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• modification manuelle de l'infra (E5)</text>
+<text x="47" y="463" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• protections du dépôt retirées (E1)</text>
+<text x="47" y="482" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• → ouvre une issue GitHub</text>
+<rect x="169.0" y="505" width="92.0" height="20" rx="10" fill="#2471a3"/>
+<text x="215.0" y="519" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#fff">PÉRIODIQUE</text>
+<rect x="440" y="375" width="360" height="160" rx="8" fill="#fff" stroke="#d35400" stroke-width="2"/>
+<text x="620.0" y="399" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="bold" fill="#222">7b. En continu</text>
+<text x="452" y="425" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• plus de 20 erreurs 4xx en 5 min</text>
+<text x="452" y="444" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• = balayage ou force brute (E6)</text>
+<text x="452" y="463" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• → email à l'astreinte</text>
+<text x="452" y="482" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• testé par simulation-attaque</text>
+<rect x="589.2" y="505" width="61.599999999999994" height="20" rx="10" fill="#d35400"/>
+<text x="620.0" y="519" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#fff">ALERTE</text>
+<rect x="845" y="375" width="360" height="160" rx="8" fill="#fff" stroke="#2471a3" stroke-width="2"/>
+<text x="1025.0" y="399" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="bold" fill="#222">7c. Chaque jour</text>
+<text x="857" y="425" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• Dependabot propose les mises à jour (E4)</text>
+<text x="857" y="444" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#222">• → une PR, qui repart à l'étape 1</text>
+<rect x="979.0" y="505" width="92.0" height="20" rx="10" fill="#2471a3"/>
+<text x="1025.0" y="519" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#fff">PÉRIODIQUE</text>
+<polyline points="1115.0,270 1115.0,333" fill="none" stroke="#333" stroke-width="2" marker-end="url(#fl)"/><text x="1123.0" y="322" text-anchor="start" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#333">en production</text>
+<rect x="20" y="563" width="18" height="14" rx="3" fill="#fff" stroke="#c0392b" stroke-width="2"/>
+<text x="46" y="575" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#333">bloquant : arrête la livraison</text>
+<rect x="325" y="563" width="18" height="14" rx="3" fill="#fff" stroke="#2471a3" stroke-width="2"/>
+<text x="351" y="575" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#333">périodique : tourne seul chaque jour</text>
+<rect x="630" y="563" width="18" height="14" rx="3" fill="#fff" stroke="#d35400" stroke-width="2"/>
+<text x="656" y="575" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#333">alerte : prévient une personne</text>
+<rect x="935" y="563" width="18" height="14" rx="3" fill="#fff" stroke="#777" stroke-width="2"/>
+<text x="961" y="575" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#333">étape sans contrôle bloquant</text>
+<text x="1220" y="599" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" fill="#666">Une PR qui ne change que la documentation passe l'étape 2 mais ne redéploie pas.</text>
+</svg>
