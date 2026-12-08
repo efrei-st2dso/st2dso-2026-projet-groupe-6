@@ -1,0 +1,4 @@
+# Outils de test (pas dans l'image de production).
+-r requirements.txt
+pytest==9.2.0
+httpx==0.29.0

@@ -1,0 +1,6 @@
+# Dépendances de l'application, épinglées (Dependabot propose les mises à jour).
+fastapi==0.165.2
+uvicorn==0.56.0
+python-multipart==0.0.34
+azure-identity==1.27.1
+azure-storage-blob==12.31.1

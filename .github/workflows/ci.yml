@@ -1,0 +1,178 @@
+name: ci
+
+# Construire, tester, contrôler, puis (sur main uniquement) publier et signer l'image du coffre.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+  GITLEAKS_VERSION: "8.28.0"
+  TRIVY_VERSION: "0.69.3"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Contrôle bloquant : aucun secret dans l'historique du commit testé (E2, M7)
+  # ---------------------------------------------------------------------------
+  secrets:
+    name: Secrets (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Installer Gitleaks
+        working-directory: ${{ runner.temp }}
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfLO --retry 3 "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archive"
+          echo "a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb  $archive" | sha256sum --check
+          tar -xzf "$archive" gitleaks && sudo install gitleaks /usr/local/bin/gitleaks
+
+      # --log-opts HEAD : tout l'historique du commit testé, pas les autres branches du dépôt.
+      - name: Rechercher des secrets dans l'historique
+        run: gitleaks git --redact --verbose --log-opts="HEAD" .
+
+  # ---------------------------------------------------------------------------
+  # Contrôle bloquant : tests fonctionnels et de sécurité (M1 à M4)
+  # ---------------------------------------------------------------------------
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Installer les dépendances de test
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet -r requirements-dev.txt
+      - name: Lancer les tests (dont le contrôle d'accès par agent)
+        run: .venv/bin/python -m pytest -v
+
+  # ---------------------------------------------------------------------------
+  # Construction de l'image, vérification, scan bloquant (E4) et SBOM (E3)
+  # ---------------------------------------------------------------------------
+  image:
+    name: Image (build, Trivy, SBOM)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Construire l'image
+        run: docker build -t "$IMAGE:$GITHUB_SHA" app
+
+      - name: Vérifier le conteneur (non root, /health)
+        run: |
+          uid=$(docker run --rm "$IMAGE:$GITHUB_SHA" id -u)
+          [ "$uid" != "0" ] || { echo "::error::Le conteneur tourne en root"; exit 1; }
+          docker run -d --name api -p 8000:8000 "$IMAGE:$GITHUB_SHA"
+          for i in $(seq 1 30); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/health)" = 200 ] && { echo "uid $uid, /health 200"; exit 0; }
+            sleep 1
+          done
+          docker logs api; exit 1
+
+      - name: Installer Trivy
+        working-directory: ${{ runner.temp }}
+        run: |
+          archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSfLO --retry 3 "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/$archive"
+          echo "1816b632dfe529869c740c0913e36bd1629cb7688bd5634f4a858c1d57c88b75  $archive" | sha256sum --check
+          tar -xzf "$archive" trivy && sudo install trivy /usr/local/bin/trivy
+
+      - name: Rapport Trivy (HIGH et CRITICAL, non bloquant)
+        run: trivy image --scanners vuln --severity HIGH,CRITICAL "$IMAGE:$GITHUB_SHA"
+
+      - name: Produire le SBOM (CycloneDX)
+        run: trivy image --format cyclonedx --output sbom.cdx.json "$IMAGE:$GITHUB_SHA"
+
+      - name: Conserver le SBOM
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom
+          path: sbom.cdx.json
+
+      # Bloquant : une vulnérabilité CRITIQUE qui a un correctif ne part pas en production (E4).
+      - name: Bloquer sur les vulnérabilités critiques corrigeables
+        run: trivy image --scanners vuln --skip-db-update --severity CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE:$GITHUB_SHA"
+
+      - name: Exporter l'image contrôlée
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save "$IMAGE:$GITHUB_SHA" -o image.tar
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: image
+          path: image.tar
+          retention-days: 1
+
+  # ---------------------------------------------------------------------------
+  # Publication, signature et attestation : uniquement sur main, si TOUT est vert
+  # ---------------------------------------------------------------------------
+  publish:
+    name: Publier, signer, attester
+    needs: [secrets, tests, image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # seul ce job écrit dans GHCR
+      id-token: write # signature sans clé (Sigstore) : aucune clé à stocker
+    outputs:
+      digest: ${{ steps.signer.outputs.digest }}
+    env:
+      IDENTITE: https://github.com/${{ github.repository }}/.github/workflows/ci.yml@refs/heads/main
+      EMETTEUR: https://token.actions.githubusercontent.com
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: image
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: sbom
+
+      # Un seul tag : le SHA du commit. Pas de « latest », qu'un tiers pourrait déplacer.
+      - name: Publier l'image sur GHCR
+        run: |
+          docker load -i image.tar
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for essai in 1 2 3; do docker push "$IMAGE:$GITHUB_SHA" && break; [ $essai = 3 ] && exit 1; sleep 15; done
+
+      - name: Installer Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: "v3.1.5"
+
+      # Signature du DIGEST. Le certificat contient le dépôt, le workflow, la branche et le SHA du
+      # commit : c'est la preuve « quel code et quel pipeline » de E3. Le SBOM attesté : « quelles dépendances ».
+      - name: Signer l'image et attester le SBOM
+        id: signer
+        run: |
+          REF=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")
+          cosign sign --yes "$REF"
+          cosign attest --yes --type cyclonedx --predicate sbom.cdx.json "$REF"
+          echo "digest=${REF#*@}" >> "$GITHUB_OUTPUT"
+          echo "Image signée : $REF (commit $GITHUB_SHA)"
+
+      - name: Vérifier signature et attestation
+        run: |
+          REF="$IMAGE@${{ steps.signer.outputs.digest }}"
+          cosign verify --certificate-identity "$IDENTITE" --certificate-oidc-issuer "$EMETTEUR" \
+            --certificate-github-workflow-sha "$GITHUB_SHA" "$REF" > /dev/null
+          cosign verify-attestation --type cyclonedx --certificate-identity "$IDENTITE" \
+            --certificate-oidc-issuer "$EMETTEUR" "$REF" > /dev/null
+          echo "Vérifié : $REF signé par $IDENTITE pour le commit $GITHUB_SHA"
+          {
+            echo "## Image publiée"
+            echo "- Image : \`$REF\`"
+            echo "- Commit : \`$GITHUB_SHA\`"
+            echo "- Pipeline : \`$IDENTITE\`"
+          } >> "$GITHUB_STEP_SUMMARY"
