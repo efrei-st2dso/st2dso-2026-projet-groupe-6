@@ -5,6 +5,12 @@ on:
   pull_request:
   push:
     branches: [main]
+    # Un changement de documentation seule ne reconstruit ni ne redéploie la production.
+    # Les PR, elles, passent toujours tous les contrôles (Gitleaks scanne aussi la doc).
+    paths-ignore:
+      - "docs/**"
+      - "enonces/**"
+      - "**.md"
 
 permissions:
   contents: read
