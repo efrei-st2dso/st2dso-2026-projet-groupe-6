@@ -5,7 +5,7 @@ Portelune veut un coffre en ligne : un **agent** crée un dossier pour un **cand
 Ce qui est évalué, ce n'est pas l'application, c'est **la chaîne DevSecOps** autour : quels contrôles, à quelle étape, bloquants ou non, et pourquoi.
 
 - Énoncé : [`enonces/Projet - Chaîne DevSecOps.pdf`](enonces/)
-- Livrables : [`docs/projet/`](docs/projet/) — à rendre **avant 9 h 10 le jeudi 10/12**
+- Livrables : [`docs/projet/`](docs/projet/) - à rendre **avant le jeudi 10/12**
 
 ## Le dépôt en un coup d'œil
 
