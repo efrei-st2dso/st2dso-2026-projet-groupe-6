@@ -1,0 +1,17 @@
+# E4 : une vulnérabilité publiée doit être corrigée en production en moins de 72 h, week-end compris.
+# Dependabot vérifie chaque jour et ouvre une pull request de mise à jour, qui passe par tous les
+# contrôles (Gitleaks, tests, Trivy) et par l'approbation d'une autre personne (E1).
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/app"
+    schedule:
+      interval: "daily"
+  - package-ecosystem: "docker"
+    directory: "/app"
+    schedule:
+      interval: "daily"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "daily"
