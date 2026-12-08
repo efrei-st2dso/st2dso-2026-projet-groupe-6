@@ -217,8 +217,11 @@ jobs:
       # Sur une PR, on planifie avec l'image actuellement en production (ou un digest neutre au premier run).
       - name: Plan
         run: |
-          IMAGE=$(terraform output -raw image 2>/dev/null || echo "$IMAGE@sha256:0000000000000000000000000000000000000000000000000000000000000000")
-          terraform plan -input=false -var "image=$IMAGE" -out=tfplan
+          ACTUELLE=$(terraform output -raw image 2>/dev/null || true)
+          # Rien en production (premier déploiement) : digest neutre, seulement pour calculer le plan.
+          [ -n "$ACTUELLE" ] || ACTUELLE="$IMAGE@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          echo "Image utilisée pour le plan : $ACTUELLE"
+          terraform plan -input=false -var "image=$ACTUELLE" -out=tfplan
           terraform show -json tfplan > plan.json
 
       - name: Installer Checkov, Trivy et Conftest
