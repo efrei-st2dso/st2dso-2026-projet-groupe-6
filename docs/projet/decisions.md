@@ -39,11 +39,8 @@ Quatre développeurs, dont un d'une ESN, livrent plusieurs fois par semaine. Per
 
 ### Trace (commit ou run)
 
-- Déploiement protégé par l'environnement `production` : commit `88d4f08`.
-- Contrôles quotidiens : commit `c92bfb6`, run `exploitation #4` (48129760304).
-- Deux personnes : `ci #18` (run 48080784822), PR fusionnée par Mitseww, déploiement approuvé par Ferout.
-- Déploiement inutile refusé : `ci #22` (run 48127437558).
-- Plan bloqué par les règles puis corrigé : PR #5 (runs 48040544488 puis 48041537772).
+- Commit `88d4f08` : le déploiement passe par l'environnement `production`.
+- Run `ci #18` (48080784822) : PR fusionnée par Mitseww, déploiement approuvé par Ferout.
 
 ## 2. Accès du pipeline à Azure et secrets (E2)
 
@@ -80,9 +77,8 @@ Le pipeline doit lire Azure sur les PR et le modifier au déploiement. L'applica
 
 ### Trace (commit ou run)
 
-- Connexion OIDC : commit `7a4b9c1`.
-- Identité de l'application, clés désactivées, règle R4 : commit `88d4f08`.
-- Plan des PR sans lecture des secrets : commit `86e4a3f` (PR #8), après l'échec `exploitation #1` (run 48049923459).
+- Commit `7a4b9c1` : connexion à Azure par OIDC.
+- Commit `88d4f08` : identité de l'application et clés de stockage désactivées.
 
 ## 3. Prouver ce qui tourne en production (E3)
 
@@ -116,9 +112,8 @@ Après un incident, Portelune doit pouvoir dire quel code, quelles dépendances 
 
 ### Trace (commit ou run)
 
-- Signature et SBOM : commit `2b258a9`, première image signée `ci #2` (run 48037585714).
-- Vérification avant déploiement, règle R5 : commit `88d4f08`.
-- Résumé image + commit + pipeline : `ci #18` (run 48080784822).
+- Commit `2b258a9` : signature de l'image et SBOM.
+- Run `ci #18` (48080784822) : résumé avec l'image, le commit et le pipeline.
 
 ## 4. Choix de la plateforme : GitHub et Azure (libre)
 
@@ -152,9 +147,8 @@ La plateforme est libre mais doit être justifiée. Il faut un endroit pour le c
 
 ### Trace (commit ou run)
 
-- Connexion à Azure : commit `7a4b9c1`.
-- Infrastructure Terraform : commit `88d4f08`.
-- Premier déploiement : run 48042815922.
+- Commit `88d4f08` : toute l'infrastructure Azure en Terraform.
+- Run 48042815922 : premier déploiement.
 
 ## 5. Détecter une attaque et prévenir quelqu'un (E6) (libre)
 
@@ -186,7 +180,5 @@ Les attaques les plus probables : essayer des faux jetons d'agent, ou deviner de
 
 ### Trace (commit ou run)
 
-- Alerte et simulation : commits `88d4f08` et `c92bfb6`.
-- Problème trouvé : `simulation-attaque #1` et `#2` (runs 48078439639 et 48082975883), aucun email reçu.
-- Corrigé : nouvelle adresse puis redéploiement (`ci #18`, deuxième tentative).
-- Preuve : `simulation-attaque #3` (run 48123342771), alerte reçue à 17:55 UTC, capture dans `docs/projet/` (commit `c12e185`).
+- Commit `c92bfb6` : workflow de simulation d'attaque.
+- Run `simulation-attaque #3` (48123342771) : alerte reçue, capture dans `docs/projet/`.
