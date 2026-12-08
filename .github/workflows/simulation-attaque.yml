@@ -1,0 +1,25 @@
+name: simulation-attaque
+
+# Démonstration de E6, lancée à la main : simule un balayage du service en production
+# (jetons d'agent et liens de dépôt devinés). Aucune donnée réelle, aucun jeton valide.
+# Attendu : l'alerte Azure Monitor « pic de 4xx » se déclenche et un e-mail part à l'astreinte.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simuler:
+    name: Simuler un balayage (E6)
+    runs-on: ubuntu-latest
+    steps:
+      - name: 40 jetons d'agent et 40 liens de dépôt inventés
+        run: |
+          URL="https://projet-g6-coffre.wonderfulcliff-67725120.francecentral.azurecontainerapps.io"
+          for i in $(seq 1 40); do
+            a=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer faux-jeton-$i" "$URL/dossiers")
+            b=$(curl -s -o /dev/null -w '%{http_code}' -X POST -F "fichier=@/etc/hostname" "$URL/depot/lien-devine-$i")
+            echo "essai $i : /dossiers -> $a, /depot -> $b"
+          done
+          echo "80 requêtes refusées envoyées à $(date -u +%H:%M) UTC : l'alerte doit partir dans les 5 minutes."
