@@ -176,3 +176,167 @@ jobs:
             echo "- Commit : \`$GITHUB_SHA\`"
             echo "- Pipeline : \`$IDENTITE\`"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # Pull request : plan de l'infrastructure avec l'identité PLAN (lecture seule)
+  # Scanners (signalement) + règles Rego (bloquantes) : E5
+  # ---------------------------------------------------------------------------
+  infra-plan:
+    name: Infra (plan, scanners, règles)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # jeton OIDC : sujet « pull_request » -> seule l'identité PLAN l'accepte
+    defaults:
+      run:
+        working-directory: infra
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_PLAN }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_resource_group_name: ${{ vars.AZURE_RESOURCE_GROUP }}
+      TF_VAR_location: ${{ vars.AZURE_LOCATION }}
+      TF_VAR_container_app_environment_id: ${{ vars.AZURE_CONTAINER_APP_ENVIRONMENT_ID }}
+      TF_VAR_alerte_email: ${{ vars.ALERTE_EMAIL }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: "1.17.2"
+          terraform_wrapper: false
+
+      - name: Init (état Terraform par identité, sans clé)
+        run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TFSTATE_RESOURCE_GROUP }}"
+          -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=${{ vars.TFSTATE_CONTAINER }}"
+
+      # Sur une PR, on planifie avec l'image actuellement en production (ou un digest neutre au premier run).
+      - name: Plan
+        run: |
+          ACTUELLE=$(terraform output -raw image 2>/dev/null || true)
+          # Rien en production (premier déploiement) : digest neutre, seulement pour calculer le plan.
+          [ -n "$ACTUELLE" ] || ACTUELLE="$IMAGE@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          echo "Image utilisée pour le plan : $ACTUELLE"
+          terraform plan -input=false -var "image=$ACTUELLE" -out=tfplan
+          terraform show -json tfplan > plan.json
+
+      - name: Installer Checkov, Trivy et Conftest
+        working-directory: ${{ runner.temp }}
+        run: |
+          python3 -m venv checkov && checkov/bin/pip install --quiet "checkov==3.4.10"
+          echo "$RUNNER_TEMP/checkov/bin" >> "$GITHUB_PATH"
+          t="trivy_0.69.3_Linux-64bit.tar.gz"
+          curl -sSfLO --retry 3 "https://github.com/aquasecurity/trivy/releases/download/v0.69.3/$t"
+          echo "1816b632dfe529869c740c0913e36bd1629cb7688bd5634f4a858c1d57c88b75  $t" | sha256sum --check
+          c="conftest_0.68.2_Linux_x86_64.tar.gz"
+          curl -sSfLO --retry 3 "https://github.com/open-policy-agent/conftest/releases/download/v0.68.2/$c"
+          echo "e8144c6d6d2ae0260b869caa60c7c262a1f95ac63ec1e5d2fb19be452d606347  $c" | sha256sum --check
+          tar -xzf "$t" trivy && tar -xzf "$c" conftest && sudo install trivy conftest /usr/local/bin/
+
+      - name: Scanners (Checkov, Trivy config) – signalement, non bloquant
+        run: |
+          checkov --directory . --framework terraform --compact --soft-fail
+          trivy config --exit-code 0 .
+
+      - name: Tester nos règles (bloquant)
+        run: conftest verify --policy ../policy
+
+      - name: Évaluer le plan avec nos règles (bloquant)
+        run: conftest test plan.json --policy ../policy
+
+  # ---------------------------------------------------------------------------
+  # main : déploiement. Environnement « production » = approbation d'une autre
+  # personne (E1) ; seul ce job peut obtenir l'identité DEPLOY (E2).
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: Déployer en production
+    needs: [publish]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # sujet « environment:production » -> identité DEPLOY
+    defaults:
+      run:
+        working-directory: infra
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_DEPLOY }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_resource_group_name: ${{ vars.AZURE_RESOURCE_GROUP }}
+      TF_VAR_location: ${{ vars.AZURE_LOCATION }}
+      TF_VAR_container_app_environment_id: ${{ vars.AZURE_CONTAINER_APP_ENVIRONMENT_ID }}
+      TF_VAR_alerte_email: ${{ vars.ALERTE_EMAIL }}
+      REF: ghcr.io/${{ github.repository }}@${{ needs.publish.outputs.digest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: "1.17.2"
+          terraform_wrapper: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: "v3.1.5"
+
+      # E3 : on ne déploie que l'image signée par CE pipeline, sur main, pour CE commit.
+      - name: Vérifier la signature de l'image
+        run: |
+          cosign verify \
+            --certificate-identity "https://github.com/${{ github.repository }}/.github/workflows/ci.yml@refs/heads/main" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            --certificate-github-workflow-sha "$GITHUB_SHA" \
+            "$REF" > /dev/null
+          echo "Signature vérifiée : $REF (commit $GITHUB_SHA)"
+
+      - name: Installer Conftest
+        working-directory: ${{ runner.temp }}
+        run: |
+          c="conftest_0.68.2_Linux_x86_64.tar.gz"
+          curl -sSfLO --retry 3 "https://github.com/open-policy-agent/conftest/releases/download/v0.68.2/$c"
+          echo "e8144c6d6d2ae0260b869caa60c7c262a1f95ac63ec1e5d2fb19be452d606347  $c" | sha256sum --check
+          tar -xzf "$c" conftest && sudo install conftest /usr/local/bin/
+
+      - name: Init
+        run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TFSTATE_RESOURCE_GROUP }}"
+          -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=${{ vars.TFSTATE_CONTAINER }}"
+
+      - name: Plan (image par digest)
+        run: |
+          terraform plan -input=false -var "image=$REF" -out=tfplan
+          terraform show -json tfplan > plan.json
+
+      - name: Règles Rego (bloquant, re-vérifiées juste avant l'apply)
+        run: |
+          conftest verify --policy ../policy
+          conftest test plan.json --policy ../policy
+
+      - name: Apply (exactement le plan contrôlé)
+        run: terraform apply -input=false -auto-approve tfplan
+
+      - name: Vérifier le service et la version en production
+        run: |
+          url="$(terraform output -raw api_url)"
+          for i in $(seq 1 30); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$url/health")" = 200 ] && break
+            [ "$i" = 30 ] && { echo "::error::$url/health ne répond pas"; exit 1; }
+            sleep 10
+          done
+          {
+            echo "## Production"
+            echo "- Service : $url"
+            echo "- Image : \`$REF\`"
+            echo "- Commit : \`$GITHUB_SHA\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Production : $url -> $REF (commit $GITHUB_SHA)"

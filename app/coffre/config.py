@@ -9,7 +9,8 @@ STORAGE_ACCOUNT_URL = os.environ.get("STORAGE_ACCOUNT_URL", "")
 CONTENEUR = os.environ.get("CONTENEUR", "coffre")
 
 # URL publique du service, pour fabriquer le lien de dépôt envoyé au candidat.
-URL_PUBLIQUE = os.environ.get("URL_PUBLIQUE", "http://localhost:8000").rstrip("/")
+# Vide : on reprend l'adresse par laquelle l'agent a appelé l'API (derrière le proxy HTTPS d'Azure).
+URL_PUBLIQUE = os.environ.get("URL_PUBLIQUE", "").rstrip("/")
 
 # Agents : identifiant -> empreinte SHA-256 de leur jeton. Seules les empreintes sont
 # connues de l'application : le jeton lui-même n'est jamais stocké (ni dans le dépôt, ni en base).
