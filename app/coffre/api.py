@@ -118,7 +118,7 @@ class NouvelleDemande(BaseModel):
 
 
 @app.post("/dossiers", status_code=201)
-def creer_dossier(demande: NouvelleDemande, agent: str = Depends(agent_connecte)):
+def creer_dossier(demande: NouvelleDemande, request: Request, agent: str = Depends(agent_connecte)):
     id_dossier = uuid.uuid4().hex
     jeton = secrets.token_urlsafe(32)  # 256 bits d'aléa (menace M2)
     expire = maintenant() + dt.timedelta(days=config.VALIDITE_LIEN_JOURS)
@@ -137,7 +137,7 @@ def creer_dossier(demande: NouvelleDemande, agent: str = Depends(agent_connecte)
     return {
         "id": id_dossier,
         "candidat": demande.candidat,
-        "lien_depot": f"{config.URL_PUBLIQUE}/depot/{jeton}",
+        "lien_depot": f"{config.URL_PUBLIQUE or str(request.base_url).rstrip('/')}/depot/{jeton}",
         "lien_expire_le": expire.isoformat(),
     }
 
