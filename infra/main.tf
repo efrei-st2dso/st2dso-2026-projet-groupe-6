@@ -142,7 +142,8 @@ resource "azurerm_monitor_action_group" "astreinte" {
   short_name          = "coffreg6"
 
   email_receiver {
-    name                    = "astreinte"
+    # Nom changé pour qu'Azure renvoie l'email de vérification (l'adresse doit être confirmée pour recevoir les alertes)
+    name                    = "astreinte-luka"
     email_address           = var.alerte_email
     use_common_alert_schema = true
   }
