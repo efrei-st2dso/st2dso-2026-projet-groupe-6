@@ -176,7 +176,7 @@ Les attaques les plus probables : essayer des faux jetons d'agent, ou deviner de
 ### Risque accepté
 
 - **Une attaque lente**, ou faite **avec un vrai jeton volé**, ne déclenche pas l'alerte.
-- **Une seule personne** reçoit l'email. En vrai, il faudrait un tour d'astreinte.
+- **Deux personnes** reçoivent l'email (Luka et Esteban), mais sans vrai tour d'astreinte : la nuit ou le week-end, personne n'est garanti disponible.
 
 ### Trace (commit ou run)
 
