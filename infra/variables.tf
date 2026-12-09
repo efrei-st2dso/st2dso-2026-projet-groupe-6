@@ -32,3 +32,8 @@ variable "alerte_email" {
   description = "Adresse prévenue en cas d'attaque détectée (E6)"
   type        = string
 }
+
+variable "alerte_email_2" {
+  description = "Deuxième adresse prévenue en cas d'attaque détectée (E6)"
+  type        = string
+}

@@ -147,6 +147,12 @@ resource "azurerm_monitor_action_group" "astreinte" {
     email_address           = var.alerte_email
     use_common_alert_schema = true
   }
+
+  email_receiver {
+    name                    = "astreinte-esteban"
+    email_address           = var.alerte_email_2
+    use_common_alert_schema = true
+  }
 }
 
 # Un pic de réponses 4xx (401 : jetons d'agent essayés, 404 : liens de dépôt ou dossiers devinés)

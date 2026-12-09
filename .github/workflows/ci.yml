@@ -206,6 +206,7 @@ jobs:
       TF_VAR_location: ${{ vars.AZURE_LOCATION }}
       TF_VAR_container_app_environment_id: ${{ vars.AZURE_CONTAINER_APP_ENVIRONMENT_ID }}
       TF_VAR_alerte_email: ${{ vars.ALERTE_EMAIL }}
+      TF_VAR_alerte_email_2: ${{ vars.ALERTE_EMAIL_2 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
@@ -284,6 +285,7 @@ jobs:
       TF_VAR_location: ${{ vars.AZURE_LOCATION }}
       TF_VAR_container_app_environment_id: ${{ vars.AZURE_CONTAINER_APP_ENVIRONMENT_ID }}
       TF_VAR_alerte_email: ${{ vars.ALERTE_EMAIL }}
+      TF_VAR_alerte_email_2: ${{ vars.ALERTE_EMAIL_2 }}
       REF: ghcr.io/${{ github.repository }}@${{ needs.publish.outputs.digest }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
