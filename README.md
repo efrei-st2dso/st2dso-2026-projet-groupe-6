@@ -2,12 +2,8 @@
 
 Portelune veut un coffre en ligne : un **agent** crée un dossier pour un **candidat**, le candidat dépose ses pièces par un lien, l'agent les consulte puis décide (retenu / non retenu). Les documents sont supprimés 30 jours après la décision.
 
-Ce qui est évalué, ce n'est pas l'application, c'est **la chaîne DevSecOps** autour : quels contrôles, à quelle étape, bloquants ou non, et pourquoi.
-
 - Énoncé : [`enonces/Projet - Chaîne DevSecOps.pdf`](enonces/)
 - Livrables : [`docs/projet/`](docs/projet/) - à rendre **avant le jeudi 10/12**
-
-## Le dépôt en un coup d'œil
 
 | Dossier / fichier | Ce qu'il contient |
 |---|---|
@@ -31,7 +27,7 @@ Ce qui est évalué, ce n'est pas l'application, c'est **la chaîne DevSecOps** 
 
 Une PR qui ne touche que la documentation (`docs/`, fichiers `.md`, `enonces/`) passe les contrôles de PR mais **ne redéploie pas** la production après la fusion.
 
-## Les exigences et où les trouver
+## Les exigences 
 
 | Exigence | En deux mots | Où c'est fait |
 |---|---|---|
